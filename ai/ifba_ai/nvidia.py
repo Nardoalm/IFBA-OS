@@ -5,6 +5,7 @@ import binascii
 import json
 import re
 import threading
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -227,7 +228,9 @@ class NvidiaClient:
                     raise NvidiaError("A conta NVIDIA não tem acesso ou saldo disponível para esta solicitação.")
                 if status == 403:
                     raise NvidiaError("A conta NVIDIA não tem permissão para usar este modelo.")
-                if status in (400, 404, 422):
+                if status == 404:
+                    raise NvidiaError("Modelo não encontrado. Atualize o catálogo e escolha outro modelo.")
+                if status in (400, 422):
                     if (status in (400, 422) and not parameter_fallback_used and reasoning_options
                             and any(field in error_detail for field in ("reasoning_effort", "chat_template_kwargs", "thinking"))):
                         payload = dict(payload)
@@ -259,13 +262,14 @@ class NvidiaClient:
                 if 500 <= status <= 599:
                     raise NvidiaError("O serviço NVIDIA está temporariamente indisponível.")
                 raise NvidiaError("A solicitação NVIDIA foi recusada (HTTP {}).".format(status))
-            except (URLError, TimeoutError, OSError) as error:
+            except (URLError, TimeoutError, OSError, HTTPException) as error:
                 if attempt >= self.retries:
                     raise NvidiaError("Não foi possível conectar à NVIDIA. Verifique a internet e tente novamente.") from error
                 attempt += 1
                 if cancel_event.wait(min(2 ** (attempt - 1), 8)):
                     raise GenerationCancelled("Geração interrompida.")
 
+        completed = False
         emitted = False
         response_bytes = 0
         answer_bytes = 0
@@ -287,14 +291,26 @@ class NvidiaClient:
                     continue
                 data = line[5:].strip()
                 if data == "[DONE]":
+                    completed = True
                     break
                 try:
                     event = json.loads(data)
-                    choices = event.get("choices") or []
+                    if "error" in event:
+                        raise NvidiaError("A NVIDIA interrompeu a resposta. Tente novamente.")
+                    choices = event["choices"]
+                    if not isinstance(choices, list):
+                        raise ValueError
+                    if choices:
+                        reason = choices[0].get("finish_reason")
+                        if reason == "length":
+                            raise NvidiaError("Limite de resposta atingido. Peça uma resposta mais curta.")
+                        if reason not in (None, "stop"):
+                            raise NvidiaError("A NVIDIA interrompeu a resposta. Revise a solicitação.")
+                        completed = reason == "stop"
                     delta_object = (choices[0].get("delta") or {}) if choices else {}
                     delta = delta_object.get("content")
-                except (ValueError, TypeError, AttributeError, IndexError):
-                    continue
+                except (ValueError, TypeError, AttributeError, IndexError, KeyError):
+                    raise NvidiaError("Resposta NVIDIA inválida. Tente novamente.") from None
                 if isinstance(delta, str) and delta:
                     delta_bytes = len(delta.encode("utf-8"))
                     if answer_bytes + delta_bytes > MAX_RESPONSE_BYTES:
@@ -304,7 +320,7 @@ class NvidiaClient:
                     yield delta
         except GenerationCancelled:
             raise
-        except (URLError, TimeoutError, OSError) as error:
+        except (URLError, TimeoutError, OSError, HTTPException) as error:
             if cancel_event.is_set():
                 raise GenerationCancelled("Geração interrompida.") from error
             raise NvidiaError("A conexão foi interrompida durante a resposta.") from error
@@ -313,5 +329,9 @@ class NvidiaClient:
                 response.close()
             except Exception:
                 pass
+        if cancel_event.is_set():
+            raise GenerationCancelled("Geração interrompida.")
+        if emitted and not completed:
+            raise NvidiaError("Resposta incompleta. Verifique a conexão e tente novamente.")
         if not emitted:
             raise NvidiaError("A NVIDIA encerrou a resposta sem conteúdo. Tente novamente.")

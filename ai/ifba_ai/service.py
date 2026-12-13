@@ -200,7 +200,7 @@ class AssistantService:
                     self.storage.add_message(conversation_id, "assistant", saved_response)
                 self.emit("finished", conversation_id, "")
             except GenerationCancelled:
-                if answer:
+                if answer and visual_context is None:
                     self.storage.add_message(conversation_id, "assistant", "".join(answer))
                 self.emit("finished", conversation_id, "interrupted")
             except NvidiaError as error:

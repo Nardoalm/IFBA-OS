@@ -116,6 +116,24 @@ class ClientTests(unittest.TestCase):
 
         self.assertTrue(response.closed)
 
+    def test_incomplete_or_failed_stream_is_not_success(self):
+        first = b'data: {"choices":[{"delta":{"content":"partial"}}]}\n'
+        for tail in (b"", b'data: {"error":"private"}\ndata: [DONE]\n',
+                     b'data: broken\ndata: [DONE]\n',
+                     b'data: {"choices":[{"finish_reason":"length"}]}\ndata: [DONE]\n'):
+            response = io.BytesIO(first + tail)
+            with self.subTest(tail=tail), self.assertRaises(NvidiaError) as caught:
+                list(NvidiaClient(opener=lambda *a, **k: response).stream_chat("fake", DEFAULT_MODEL, [], 100))
+            self.assertNotIn("private", str(caught.exception))
+            self.assertTrue(response.closed)
+
+    def test_missing_model_and_outage_are_actionable(self):
+        for code, hint in ((404, "Atualize"), (503, "temporariamente")):
+            def opener(*args, **kwargs):
+                raise HTTPError(API_URL, code, "private", {}, io.BytesIO(b"private"))
+            with self.assertRaisesRegex(NvidiaError, hint):
+                list(NvidiaClient(opener=opener, retries=0).stream_chat("fake", DEFAULT_MODEL, [], 100))
+
     def test_reasoning_deltas_are_never_exposed_as_chat_text(self):
         response = FakeResponse([
             b'data: {"choices":[{"delta":{"reasoning_content":"private thought","content":"Public answer"}}]}\n\n',

@@ -165,6 +165,29 @@ class GenerationTests(unittest.TestCase):
             self.assertEqual(events[-1][0], "failed")
             self.assertIn("limite permitido", events[-1][2])
 
+    def test_cancel_visual_discards_unvalidated_partial_output(self):
+        paused, resume, done = threading.Event(), threading.Event(), threading.Event()
+
+        class SlowGuide:
+            def stream_chat(self, *args, **kwargs):
+                yield '{"explanation":"private'
+                paused.set()
+                resume.wait(2)
+
+        with tempfile.TemporaryDirectory() as home:
+            service = AssistantService(
+                paths=AppPaths(home=home, env={"HOME": home}),
+                secret_store=FakeSecretStore(), nvidia_client=SlowGuide(),
+                emit=lambda event, cid, value: done.set() if value == "interrupted" else None,
+            )
+            cid = service.storage.create_conversation("Teste")
+            service.start_visual_generation(cid, "Ajuda", "data:image/jpeg;base64,YQ==", '{"window_id":42}')
+            self.assertTrue(paused.wait(2))
+            self.assertTrue(service.cancel_generation())
+            resume.set()
+            self.assertTrue(done.wait(2))
+            self.assertEqual([m["role"] for m in service.storage.list_messages(cid)], ["user"])
+
     def test_visual_generation_keeps_image_ephemeral_and_validates_control(self):
         with tempfile.TemporaryDirectory() as home:
             events = []
