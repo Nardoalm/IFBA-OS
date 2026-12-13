@@ -58,6 +58,7 @@ class PlasmaFirstLoginTests(unittest.TestCase):
                 panels: panels().map(panel => ({
                     id: panel.id,
                     location: panel.location,
+                    opacity: panel.opacity,
                     widgets: panel.widgets().map(widget => widget.type)
                 })),
                 desktops: desktops().map(desktop => {
@@ -115,6 +116,7 @@ class PlasmaFirstLoginTests(unittest.TestCase):
         return (
             len(live_state["panels"]) == 2
             and {panel["location"] for panel in live_state["panels"]} == {"top", "bottom"}
+            and all(panel["opacity"] == "opaque" for panel in live_state["panels"])
             and all(panel["widgets"].count("org.kde.plasma.kickoff") == 1
                     for panel in live_state["panels"])
             and any(panel["location"] == "bottom" and panel["widgets"] ==

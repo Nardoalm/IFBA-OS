@@ -50,7 +50,7 @@
   padding: 3px;
 }
 .ai-preview .preview-header button.titlebutton image {
-  color: transparent;
+  color: #182128;
   border-radius: 22px;
 }
 .ai-preview .preview-header button.titlebutton.close image { background: #f45e62; }
@@ -218,3 +218,15 @@
 }
 .ai-preview.preview-light button:not(.titlebutton):not(.send-action):not(.primary-action):hover,
 .ai-preview.preview-light .history-list row:hover { background-color: #dce5ed; }
+
+.ai-preview.preview-light .suggestion-title { color: #24313c; }
+.ai-preview.preview-light .suggestion-subtitle { color: #4e606f; }
+.ai-preview.preview-light .composer button.flat:not(.send-action) {
+  background-color: #dce5ed;
+}
+.ai-preview.preview-light .status-text.status-error { color: #8f231d; }
+.ai-preview.preview-light button:focus,
+.ai-preview.preview-light .preview-header button.titlebutton:focus,
+.ai-preview.preview-light entry:focus, .ai-preview.preview-light spinbutton:focus {
+  outline: 2px solid #156735;
+}

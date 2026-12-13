@@ -44,3 +44,7 @@ Com a aplicação confiável e a foto autorizada disponível, a **primeira entre
 ## Evidência desta etapa
 
 Foram inspecionados branch, diff, dependências declaradas, manifestos, layouts, arquivos de configuração, código GTK, recursos gráficos e licenças do recorte empacotado. Os PNGs foram abertos para inspeção visual e comparados por SHA-256. A referência gráfica solicitada e um original fotográfico verificável do campus continuam pendentes. O escopo desta etapa é documentação; nenhuma imagem de referência, build, release ou alteração de sessão foi produzida.
+
+## Revisão de 12/12/2026
+
+A matriz inicial acima é histórica. O mockup de chat `image.png` está rastreado e foi inspecionado. Não há `reference-desktop.png`. A fonte atual usa campus-jacobina.jpg, painel inferior com icontasks nativo e Breeze para widgets. O layout define fundos opacos e o chat principal conserva coluna central, histórico recolhível e controles GTK com glifos sempre visíveis. Ver [padrão revisado](../DESIGN-SYSTEM.md). Procedência e autorização institucional precisam de confirmação antes da redistribuição.

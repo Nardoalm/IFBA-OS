@@ -25,8 +25,8 @@ theme=__aurorae__svg__IFBA-Window
 BorderSize=Tiny
 
 [kwinrc][Plugins]
-blurEnabled=true
-magiclampEnabled=true
+blurEnabled=false
+magiclampEnabled=false
 overviewEnabled=true
 squashEnabled=false
 scaleEnabled=true

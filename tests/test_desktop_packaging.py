@@ -326,7 +326,7 @@ class DesktopPackagingTests(unittest.TestCase):
         self.assertIn('topPanel.location = "top"', top_layout)
         self.assertIn("topPanel.height = 36", top_layout)
         self.assertIn("topPanel.floating = false", top_layout)
-        self.assertIn('topPanel.opacity = "translucent"', top_layout)
+        self.assertIn('topPanel.opacity = "opaque"', top_layout)
         self.assertIn('topLauncher.writeConfig("icon", "file:///usr/share/ifba-os/assets/icons/ifba-institutional-symbol.png")', layout)
         self.assertIn('topLauncher.writeConfig("systemFavorites", "suspend,logout,reboot,shutdown")', layout)
         self.assertIn('topLauncher.writeConfig("favoritesDisplay", 0)', layout)
@@ -348,7 +348,7 @@ class DesktopPackagingTests(unittest.TestCase):
         self.assertIn('dock.location = "bottom"', layout)
         self.assertIn('dock.height = 68', layout)
         self.assertIn('dock.addWidget("org.kde.plasma.trash")', layout)
-        self.assertIn('dock.opacity = "translucent"', layout)
+        self.assertIn('dock.opacity = "opaque"', layout)
         self.assertIn('dock.lengthMode = "fit"', layout)
         self.assertIn('dock.alignment = "center"', layout)
         self.assertIn('dock.floating = true', layout)
@@ -402,7 +402,8 @@ class DesktopPackagingTests(unittest.TestCase):
         self.assertIn("library=org.kde.kwin.aurorae", defaults)
         self.assertIn("theme=__aurorae__svg__IFBA-Window", defaults)
         self.assertNotIn("AnimationSpeed=", defaults)
-        self.assertIn("magiclampEnabled=true", defaults)
+        self.assertIn("magiclampEnabled=false", defaults)
+        self.assertIn("blurEnabled=false", defaults)
         self.assertIn("overviewEnabled=true", defaults)
         motion = json.loads((ROOT / "packaging/design-system/tokens.json").read_text())["motion"]
         self.assertIn(

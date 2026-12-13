@@ -11,7 +11,7 @@ topPanel.height = 36
 topPanel.lengthMode = "fill"
 topPanel.alignment = "left"
 topPanel.floating = false
-topPanel.opacity = "translucent"
+topPanel.opacity = "opaque"
 topPanel.hiding = "none"
 
 // Keep the launcher visible even when no application exports a global menu.
@@ -62,7 +62,7 @@ dock.height = 68
 dock.lengthMode = "fit"
 dock.alignment = "center"
 dock.floating = true
-dock.opacity = "translucent"
+dock.opacity = "opaque"
 dock.hiding = "none"
 
 var dockLauncher = dock.addWidget("org.kde.plasma.kickoff")

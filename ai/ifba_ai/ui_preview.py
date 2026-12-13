@@ -26,9 +26,22 @@ def styled(widget, name):
     return widget
 
 
+def themed_icon(name):
+    alternatives = {
+        "view-sidetree-symbolic": "sidebar-show-symbolic",
+        "applications-development-symbolic": "utilities-terminal-symbolic",
+        "help-whatsthis-symbolic": "help-about-symbolic",
+        "view-pim-notes-symbolic": "accessories-text-editor-symbolic",
+        "tools-symbolic": "preferences-system-symbolic",
+    }
+    if name in alternatives and not Gtk.IconTheme.get_default().has_icon(name):
+        name = alternatives[name]
+    return Gtk.Image.new_from_icon_name(name, Gtk.IconSize.BUTTON)
+
+
 def icon_button(icon, title, callback):
     button = Gtk.Button()
-    button.add(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON))
+    button.add(themed_icon(icon))
     button.set_tooltip_text(title)
     button.get_accessible().set_name(title)
     button.connect("clicked", callback)
@@ -198,7 +211,7 @@ class PreviewWindow(AssistantWindow):
     def _nav_button(self, icon, title, callback):
         button = styled(Gtk.Button(), "nav-item")
         row = Gtk.Box(spacing=10)
-        row.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0)
+        row.pack_start(themed_icon(icon), False, False, 0)
         row.pack_start(Gtk.Label(label=title, xalign=0, wrap=True), True, True, 0)
         button.add(row)
         button.connect("clicked", callback)
@@ -207,7 +220,7 @@ class PreviewWindow(AssistantWindow):
     def _suggestion_button(self, icon, title, subtitle_text, callback):
         button = styled(Gtk.Button(), "nav-item")
         row = Gtk.Box(spacing=10)
-        row.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0)
+        row.pack_start(themed_icon(icon), False, False, 0)
         text_col = box(1)
         text_col.pack_start(label(title, "suggestion-title"), False, False, 0)
         text_col.pack_start(label(subtitle_text, "suggestion-subtitle"), False, False, 0)
@@ -935,10 +948,16 @@ class PreviewApplication(AssistantApplication):
 
     def do_startup(self):
         Gtk.Application.do_startup(self)
+        theme = Gtk.Settings.get_default().get_property("gtk-theme-name")
+        if theme.lower().startswith("highcontrast"):
+            return
         provider = Gtk.CssProvider()
-        provider.load_from_path(str(STYLE))
+        try:
+            provider.load_from_path(str(STYLE))
+        except GLib.Error:
+            return
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
-                                                 Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
     def do_activate(self):
         window = self.get_active_window()

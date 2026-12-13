@@ -84,6 +84,20 @@ class PreviewGtkTests(unittest.TestCase):
         self.assertNotIn("<b>literal", markup)
         self.assertIn("&lt;", code_markup("print('x < y')", "python", True))
 
+    def test_light_suggestions_use_readable_text(self):
+        from ifba_ai.ui import Gtk
+        provider = Gtk.CssProvider()
+        provider.load_from_path(str(Path(__file__).resolve().parents[1] / "packaging/ifba-ai-preview.css"))
+        screen = self.window.get_screen()
+        Gtk.StyleContext.add_provider_for_screen(screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.addCleanup(Gtk.StyleContext.remove_provider_for_screen, screen, provider)
+        self.window.appearance_control.set_active_id("light")
+        button = self.window.suggestions.get_children()[0].get_child()
+        labels = button.get_child().get_children()[1].get_children()
+        for widget in labels:
+            color = widget.get_style_context().get_color(Gtk.StateFlags.NORMAL)
+            self.assertLess(max(color.red, color.green, color.blue), 0.45)
+
     def test_primary_window_has_left_controls_and_header_actions(self):
         header = self.window.get_titlebar()
         self.assertTrue(header.get_show_close_button())
