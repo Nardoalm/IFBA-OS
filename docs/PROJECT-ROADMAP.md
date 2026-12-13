@@ -171,3 +171,9 @@
 - [x] Restaurar medidas e ordem XIA da decoração Aurorae a partir do WhiteSur aprovado; migrar apenas o default anterior e preservar botões customizados.
 - [x] Pedir ao GTK HeaderBar nativo os botões de fechar, minimizar e maximizar/restaurar do IFBA AI.
 - [ ] Gerar a próxima ISO pareada após commit da fonte; testar saída de áudio, vídeo do Firefox/YouTube, controles de janela do IFBA AI e consistência visual em VM.
+
+## 12/12/2026 — próximos ensaios
+
+- [x] Reproduzir e corrigir truncamento, cancelamento visual, contraste e sobreposição do Dock no chat. Ver [matriz](FINAL-AUDIT.md).
+- [ ] Repetir o protocolo de [VM](VM-TESTING.md) com as correções embarcadas nas duas arquiteturas, incluindo X11 instalado, Wayland, Orca e energia reduzida. Comparar custos no mesmo ambiente.
+- [ ] Validar acesso por conta e parâmetros com credencial legítima já configurada. Confirmar autorização dos ativos antes de redistribuir.

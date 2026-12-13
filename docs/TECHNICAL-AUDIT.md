@@ -92,3 +92,7 @@ Nenhuma ISO foi anunciada como boot-testada nesta auditoria. Para liberar, const
 - Nenhum build/ISO foi feito. A revisão não executou instaladores externos, chamadas autenticadas, Calamares, sessão Plasma, boot, rede em guest ou benchmark. Os ISO v0.3.3 foram estruturalmente validados anteriormente, mas precedem os últimos commits de fonte e não estão runtime-validados.
 - Permanecem bloqueadores: conta Live única compartilhada sem senha (IFBA AI está limitado a demo, mas arquivos de outros apps continuam compartilhados); autorização/licença dos assets institucionais; pacote-base resolvido de repositórios móveis; Calamares/reboot/login sem teste; NetworkManager/Wi-Fi/AI sem teste nas imagens atuais; compatibilidade real Wayland/ARM64; ausência de medição comparável de memória, CPU/GPU, boot e falhas.
 - Nenhuma CVE scanner/banco de vulnerabilidades foi consultado neste ciclo, e nenhuma assinatura criptográfica de release foi produzida.
+
+## 12/12/2026
+
+A [matriz de achados](FINAL-AUDIT.md) e o [ensaio UTM](VM-TESTING.md) atualizam o estado de runtime. O Live permite chave efêmera e conversa remota explícita. A conta Live compartilhada não oferece isolamento entre pessoas que usam a mesma sessão. Não usar dados pessoais na demonstração.

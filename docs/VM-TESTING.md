@@ -386,3 +386,30 @@ Em relação aos mockups, o dock usa os ícones dos aplicativos fornecidos pelo 
 O FFmpeg gerou 121 quadros de 960×540 a 12 FPS no laboratório Ubuntu 26.04 ARM64. O Plymouth real, iniciado com `quiet splash` e renderizador X11, mostrou quadros diferentes em três momentos e exibiu o prompt de desbloqueio sobre a animação escurecida. A inspeção de um initramfs de teste do Ubuntu confirmou os 121 quadros, o script, o plugin e o link do tema padrão. O módulo `grubcfg` do Calamares 3.3.14 foi exercitado com um destino temporário e detectou o cenário de Plymouth instalado, gerando `quiet splash` e preservando o parâmetro existente.
 
 O ensaio verificou o fluxo gráfico e de empacotamento isoladamente. Boot UTM por uma nova ISO, pós-instalação e boot AMD64 seguem pendentes.
+
+## 12/12/2026 — Live ARM64 v0.3.9 e sobreposição do chat
+
+UTM Linux 2 iniciado com `utmctl start 'Linux 2' --disposable`, macOS ARM64, 4 vCPU, 6144 MiB, virtio-gpu-pci, Wayland confirmado por loginctl. Virtual-1 1280×800, 100%. A própria sessão reportou `ifba-20261123T191329Z-arm64-ad86608ad63a`, fonte `ad86608ad63a67396099bec71383f33361fbb98e`. Mídia `output/versions/v0.3.9/arm64/ifba-os-ubuntu-26.04-arm64-v0.3.9.iso`, SHA-256 `e7aea78c08f48af1eae5d1e0cef0f70d8649846e73852671d924b17a597142e2`, 2148212736 bytes. Boot observado até Plasma, dois painéis, fundo e boas-vindas. Sem instalação. O painel desta mídia ainda usa o estilo anterior.
+
+Uma coleta inicial com boas-vindas aberta, sem interação, antes da sobreposição. systemd-analyze indicou 13,020 s de kernel e 20,310 s de userspace, total 33,330 s. graphical.target em 15,794 s de userspace. Tempo até interação não cronometrado. Em 30,11 s, CPU ocupada agregada 0,67% e média MemTotal menos MemAvailable 2068042 KiB (1,97 GiB), total visível 6040292 KiB. Amostra exploratória próxima do login, sem comparação posterior.
+
+Em /tmp na sessão descartável, foram carregados módulos Python e CSS por PYTHONPATH, caminho de STYLE e unidades temporárias de usuário. Em 0280524, cores GTK do perfil sobrepunham o chat e o Dock encobria a base a 150%. Com arquivos de AI correspondentes a `0df69b26f855912c0de370cf63ec67bc0f23647e`, 12 testes do módulo test_ai_preview passaram no guest. Capturas UTM da tela inicial em 100/125/150% mostraram controles e rodapé visíveis. A 150%, digitação de Python e Enter produziram resposta de demonstração com bloco de código, estado concluído e histórico após reabrir a janela. Serviço de sessão e D-Bus reais, sem chave. As unidades temporárias não exercitam o sandbox instalado nem o lançador original.
+
+A 100%, cronômetro monotônico do host da invocação de utmctl até o fim de uma captura UTM, uma tentativa por app. Inclui atraso deliberado e transporte. Limites superiores para presença visual, sem medir prontidão, primeiro frame ou desempenho comparativo.
+
+| Ação | Espera programada | Observação |
+|---|---:|---|
+| Reiniciar chat sobreposto, daemon ativo | 1 s | Visível em até 1,477 s |
+| PlasmaShell.activateLauncherMenu via qdbus6 | 0,65 s | Kickoff aberto em até 1,002 s |
+| systemd-run --user dolphin | 1,5 s | Pasta inicial em até 1,895 s |
+| systemd-run --user systemsettings | 2 s | Configurações rápidas em até 2,404 s |
+| systemd-run --user firefox about:blank | 4 s | Ausente na captura de 4,305 s. Boas-vindas observadas mais tarde, sem aceitar termos |
+
+AMD64 v0.3.9 `ifba-20261123T192224Z-amd64-ad86608ad63a`, mesma fonte. SHA-256 `be16376c65a7644754a3dc9c9eea91b3793fac1f67f4f5c3888d5017849613f0`, 2215518208 bytes. Hash e tamanho de ambas as mídias conferem com os manifestos. Não há VM AMD64 registrada. Sem boot AMD64 ou nova mídia com correções. Manifestos históricos preservados.
+
+### Protocolo de repetição
+
+1. Conferir SHA-256 no host e ifba-os-version no guest. Registrar RAM, vCPU, GPU, modo Live ou instalado, loginctl e kscreen-doctor -o. Isolar cada combinação de arquitetura e sessão.
+2. Cronometrar do início da VM até Kickoff aceitar pesquisa por teclado. Separar systemd-analyze. Repetir a coleta inicial com boas-vindas e, em ensaio separado, aguardar 120 s após login e executar `python3 tools/desktop_baseline.py` dentro do guest. CPU exclui idle e iowait. Repetir cinco boots por revisão nas mesmas condições.
+3. Em 1280×800, 1366×768 e 1920×1080, repetir 100/125/150%. Medir primeiro frame e controle utilizável por gravação autorizada em perfil de teste. Separar primeira abertura de reaberturas, mediana e faixa. Conferir teclado, Escape, foco, Orca, contraste, animação zero, menus, notificações e janelas maximizadas. Repetir X11 sem composição quando disponível.
+4. No AI, separar demo, mock e provedor. Registrar apenas tempos até primeiro delta, conclusão e cancelamento. Nunca coletar chaves ou transcrições.

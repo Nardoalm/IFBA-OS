@@ -159,3 +159,26 @@ The latest UTM screenshot confirms a usable XFCE desktop on the exact output ISO
 ## Validação final do Plasma — 22/11/2026
 
 A [validação da Etapa 08](FINAL-VALIDATION.md) registra as correções, as capturas reais em UTM ARM64, o teste AMD64 em contêiner e a verificação das mídias históricas. A fonte atual passou pelas suítes disponíveis. O build de um novo par parou na checagem de espaço de uma árvore limpa, antes de preparar os artefatos.
+
+## Auditoria de 12/12/2026 — desktop e IFBA AI
+
+Base limpa ad86608. Linhas abaixo na fonte corrigida 0df69b2. P1 indica risco para integridade ou uso principal. Nenhum P0 reproduzido. Risco e esforço estimados em baixo, médio ou alto. [Ambiente e evidências](VM-TESTING.md#12122026--live-arm64-v039-e-sobreposição-do-chat).
+
+| Prioridade e área | Reprodução e evidência | Impacto e causa | Correção e estado | Risco / esforço | Aceite |
+|---|---|---|---|---|---|
+| P1 integridade AI | Encerrar SSE após delta ou injetar erro, ai/ifba_ai/nvidia.py 272–337 | Aluno recebia texto truncado como completo por EOF aceito | 96a71f3 verifica término e erros | médio / baixo | Mock sem DONE ou stop falha, corpo privado ausente |
+| P1 privacidade | Cancelar guia entre fragmentos, ai/ifba_ai/service.py 192–206 | JSON visual não validado reaparecia no contexto por tratamento comum de cancelamento | 96a71f3 descarta parcial visual | baixo / baixo | Teste pausado deixa só pergunta no SQLite |
+| P1 acessibilidade | Sugestões claras, packaging/ifba-ai-preview.css 140–209 | Texto claro herdado sobre fundo claro, contraste de título 1,07 e apoio 1,61 | 0280524 corrige para 11,31 e 5,54 sobre #e9edf2. Foco de 1,48 para 5,91 | baixo / baixo | Texto ≥4,5 e foco ≥3 nesse fundo. Capturas GTK Xvfb 650×540 |
+| P1 usabilidade | 1280×800 a 150%, ai/ifba_ai/ui_preview.py 358–370 e 975–987 | Altura fixa e coluna lateral empurravam ações para trás do Dock | 0df69b2 maximiza em área pequena e recolhe elementos secundários | médio / médio | Entrada, envio e configuração visíveis nas três escalas UTM |
+| P2 design | Comparar GTK isolado e Live, scripts/build-iso-container.sh 344–356 | CSS distribuído na pasta do usuário sobrepunha botões, fundo deixava outra janela legível | 0df69b2 diferencia cópia padrão e CSS pessoal, chat opaco | baixo / baixo | Tema legível no guest, teste de prioridade para arquivo alterado |
+| P2 provedor | GET público, ai/ifba_ai/preview_catalog.py 15–32 e model_registry.py 3–44 | Quatro IDs dos cinco locais, padrão ausente. Descrições prometiam desempenho e visão | 5b00dc8 consulta explícita, mensagens neutras e troca manual | médio / baixo | Sem Authorization no GET, sem gravação automática, repetir após erro. Entitlement pendente |
+| P2 compatibilidade | Catálogo interrompido ou seleção vazia, ui_preview.py 570–648 | HTTP incompleto podia prender atualização e placeholder divergia da escolha | 5b00dc8 trata falha HTTP e restaura seleção | baixo / baixo | Repetição e troca testadas com proxy simulado |
+| P2 desempenho | Inspecionar packaging/plasma/ifba-os/contents/defaults 27–47 e layouts/org.kde.plasma.desktop-layout.js 8–15,60–66 | Blur e Magic Lamp solicitados mesmo no perfil inicial. Custo desconhecido | 0280524 desativa ambos por padrão, painéis opacos | médio / baixo | Testes de defaults e consulta de dois painéis X11 passaram. Ganho pendente |
+| P2 memória | ai/ifba_ai/storage.py 278–290, buscar algebra sem acento | Interseção literal perde variações | Manter lexical, aferir corpus maior antes de mudar | médio / médio | Medir acerto top 1 e falsos positivos em português |
+| P2 licenças | Conferir layout 18–23 e ui_preview.py 15–17 | Símbolo existente, autorização não localizada | Pendente confirmação documental antes de redistribuir | alto / médio | Licença ou autorização arquivada ou substituir por arte autorizada |
+
+Receita em scripts/build-iso.sh 7–45 e build-iso-container.sh 4–22, 110–143, 327, 374–434, 540–586. KDE Plasma 6, Breeze ativo, Kvantum opcional, WhiteSur GPL-3.0 cf4df59. Dock QML ba4f055 GPL/LGPL empacotado para compatibilidade. Perfis novos usam icontasks, sem segunda instância QML. Welcome no autostart, AI sob demanda, NetworkManager e PipeWire mantidos. O custo de qmlformat é de build. Nenhum pacote removido ou adicionado. Sem inventário integral de processos residentes ou medição por efeito. A referência rastreada é docs/design/image.png, específica do chat.
+
+Em SQLite temporário, três memórias goal com Python listas, álgebra linear e redes locais. Consultas python, álgebra e redes recuperaram o alvo no primeiro resultado. algebra, networking e programação não retornaram itens. Amostra sintética de seis consultas, insuficiente para decidir por embeddings. Ver [privacidade e alternativas](AI-ASSISTANT.md).
+
+Suíte macOS na revisão funcional final com 163 testes, 144 passaram e 19 dependentes de ambiente foram ignorados. Em Ubuntu 26.04 ARM64 Xvfb com Plasma 6.6.7, três testes de layout passaram em 0280524. GTK 3.24.52 e D-Bus em contêiner. Em AMD64 emulado no Docker, 14 testes GTK e 35 de cliente, serviço e memória passaram com a árvore de 0280524. As últimas mudanças de altura e CSS foram exercitadas no guest ARM64, sem repetição AMD64. Sem sessão com leitor de tela. Bash -n passou nos dois scripts ativos. Nenhuma nova ISO ou release.

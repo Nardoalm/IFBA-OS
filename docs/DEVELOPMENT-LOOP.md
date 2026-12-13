@@ -284,3 +284,7 @@
 - **BUILD-01:** cada build usa um rootfs novo. Só os downloads do debootstrap são compartilhados, com cache separado por arquitetura e serialização do acesso. O bootstrap base ARM64 de Resolute completou duas vezes no contêiner Ubuntu 24.04: cache frio e quente com 225 arquivos DEB. O segundo rootfs não continha o marcador inserido no primeiro. Nenhum volume anterior foi reaproveitado como rootfs.
 - **BOOT-02:** o build gera `/md5sum.txt` para kernel, initrd, SquashFS, `filesystem.size` e configuração GRUB e verifica os bytes extraídos da ISO final. Em uma ISO mínima de ensaio, o Casper produziu `result: pass`. A alteração de uma cópia do kernel da fixture produziu `result: fail` com caminho identificado, apesar de o executável terminar com código zero.
 - **Cobertura do desktop:** Plasma Workspace 6.6.7 em contêiner ARM64, com Xvfb e D-Bus separados, verificou o primeiro login, o segundo login com as mesmas containments, um layout incompleto com apenas ScreenMapping e a preservação de um perfil sem painéis com wallpaper próprio. Essa prova verifica o processo Plasma e a configuração persistida. O boot das imagens de produto e o fluxo de instalação continuam na [matriz de VM](VM-TESTING.md).
+
+## 12/12/2026
+
+Para repetir o ensaio use [o protocolo de VM](VM-TESTING.md#protocolo-de-repetição) e tools/desktop_baseline.py no guest. Executar os módulos test_ai_preview e test_ai_ui_runtime em processos distintos, cada um com sessão gráfica e D-Bus próprios, para evitar conflito de registro do Gtk.Application.
