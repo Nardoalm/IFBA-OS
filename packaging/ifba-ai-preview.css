@@ -16,20 +16,6 @@
 .ai-preview.preview-dark .preview-content viewport {
   background-image: linear-gradient(to bottom, #202835, #191e25 64%, #1b201f);
 }
-.ai-preview.preview-dark.preview-translucent {
-  background-color: transparent;
-  background-image: linear-gradient(to bottom, rgba(28, 36, 49, 0.92),
-    rgba(27, 31, 37, 0.89) 60%, rgba(22, 26, 24, 0.92));
-}
-.ai-preview.preview-dark.preview-translucent .preview-content,
-.ai-preview.preview-dark.preview-translucent .preview-content viewport {
-  background-color: transparent;
-  background-image: none;
-}
-.ai-preview.preview-dark.preview-translucent .preview-sidebar {
-  background-color: rgba(255, 255, 255, 0.045);
-  border-right-color: rgba(255, 255, 255, 0.075);
-}
 .ai-preview .preview-header {
   background: @ai_bg;
   border: 0;
@@ -37,9 +23,6 @@
   box-shadow: none;
   min-height: 34px;
   padding: 0 14px;
-}
-.ai-preview.preview-dark.preview-translucent .preview-header {
-  background: rgba(28, 36, 49, 0.92);
 }
 .ai-preview.preview-light .preview-header { background: #e8edf2; }
 .ai-preview .preview-header button.titlebutton {

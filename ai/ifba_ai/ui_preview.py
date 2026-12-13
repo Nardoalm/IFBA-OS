@@ -1,5 +1,6 @@
 """GTK 3 frontend for the existing IFBA AI D-Bus service."""
 
+import filecmp
 import json
 from pathlib import Path
 from threading import Thread
@@ -75,13 +76,8 @@ class ComposerInput(Gtk.TextView):
 class PreviewWindow(AssistantWindow):
     def _build(self):
         self.set_default_size(960, 600)
-        self.set_size_request(530, 450)
+        self.set_size_request(530, 320)
         styled(self, "ai-preview")
-        screen = self.get_screen()
-        visual = screen.get_rgba_visual()
-        if visual is not None and screen.is_composited():
-            self.set_visual(visual)
-            styled(self, "preview-translucent")
         self.catalog = ()
         self.catalog_pending = False
         self.catalog_error = ""
@@ -98,7 +94,7 @@ class PreviewWindow(AssistantWindow):
         self.message_cards = []
         self.updating_models = False
         self.sidebar_open = True
-        self.last_width = 0
+        self.compact = None
         self.appearance_file = AppPaths().config / "preview-appearance"
         self.appearance = self._read_appearance()
         self.system_theme = Gtk.Settings.get_default().get_property("gtk-theme-name")
@@ -122,7 +118,7 @@ class PreviewWindow(AssistantWindow):
                                     transition_duration=160, reveal_child=True)
         self.sidebar.set_hexpand(False)
         body.pack_start(self.sidebar, False, False, 0)
-        self.sidebar.add(self._build_sidebar())
+        self.sidebar.add(scrolled(self._build_sidebar()))
         main = styled(box(), "preview-content")
         body.pack_start(main, True, True, 0)
         self.stack = Gtk.Stack()
@@ -241,11 +237,11 @@ class PreviewWindow(AssistantWindow):
         self.home.set_margin_end(34)
         self.home.set_margin_top(20)
         self.home.set_margin_bottom(24)
-        mark = logo(77)
+        mark = self.home_mark = logo(77)
         mark.set_margin_bottom(6)
         self.home.pack_start(mark, False, False, 0)
         self.home.pack_start(styled(Gtk.Label(label="IFBA AI"), "hero-title"), False, False, 0)
-        subtitle = label("Sua assistente de IA integrada ao IFBA OS", "hero-subtitle")
+        subtitle = self.home_subtitle = label("Sua assistente de IA integrada ao IFBA OS", "hero-subtitle")
         subtitle.set_xalign(0.5)
         subtitle.set_justify(Gtk.Justification.CENTER)
         subtitle.set_margin_bottom(18)
@@ -359,11 +355,15 @@ class PreviewWindow(AssistantWindow):
         self.composer_area.set_margin_bottom(16)
 
     def _adapt_sidebar(self, _widget, allocation):
-        width = allocation.width
-        if (self.last_width < 830) != (width < 830) or not self.last_width:
-            self.sidebar_open = width >= 830
+        short = allocation.height < 520
+        for widget in (self.home_mark, self.home_subtitle):
+            widget.set_no_show_all(short)
+            widget.set_visible(not short)
+        compact = allocation.width < 830 or short
+        if self.compact != compact:
+            self.compact = compact
+            self.sidebar_open = not compact
             self.sidebar.set_reveal_child(self.sidebar_open)
-        self.last_width = width
 
     def _toggle_sidebar(self, *_):
         self.sidebar_open = not self.sidebar_open
@@ -940,6 +940,17 @@ class PreviewWindow(AssistantWindow):
         GLib.idle_add(follow, priority=GLib.PRIORITY_LOW)
 
 
+def style_priority(user_css, packaged_css):
+    # The build copies the distribution stylesheet into the user CSS slot.
+    # Only override that exact copy. A personal override remains authoritative.
+    try:
+        if filecmp.cmp(user_css, packaged_css, shallow=False):
+            return Gtk.STYLE_PROVIDER_PRIORITY_USER + 1
+    except OSError:
+        pass
+    return Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+
+
 class PreviewApplication(AssistantApplication):
     def __init__(self):
         Gdk.set_program_class(APPLICATION_ID)
@@ -956,15 +967,23 @@ class PreviewApplication(AssistantApplication):
             provider.load_from_path(str(STYLE))
         except GLib.Error:
             return
-        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
-                                                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        priority = style_priority(Path(GLib.get_user_config_dir()) / "gtk-3.0/gtk.css",
+                                  "/etc/gtk-3.0/gtk.css")
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, priority)
 
     def do_activate(self):
         window = self.get_active_window()
         if window is None:
             window = PreviewWindow(self)
+            display = window.get_display()
+            monitor = display.get_primary_monitor() or display.get_monitor(0)
+            if monitor:
+                area = monitor.get_workarea()
+                if area.width < 960 or area.height < 704:
+                    window.maximize()
             window.show_all()
             window._sync_actions()
+            window.input.grab_focus()
         window.present()
         GLib.idle_add(window._connect_service)
 

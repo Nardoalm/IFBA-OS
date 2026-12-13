@@ -84,6 +84,29 @@ class PreviewGtkTests(unittest.TestCase):
         self.assertNotIn("<b>literal", markup)
         self.assertIn("&lt;", code_markup("print('x < y')", "python", True))
 
+    def test_short_window_collapses_sidebar_and_preserves_manual_toggle(self):
+        window = self.window
+        size = Mock(width=854, height=429)
+        window._adapt_sidebar(window, size)
+        self.assertFalse(window.sidebar.get_reveal_child())
+        self.assertFalse(window.home_mark.get_visible())
+        self.assertFalse(window.home_subtitle.get_visible())
+        window._toggle_sidebar()
+        window._adapt_sidebar(window, size)
+        self.assertTrue(window.sidebar.get_reveal_child())
+
+    def test_priority_respects_custom_user_styles(self):
+        from ifba_ai.ui_preview import Gtk, style_priority
+        with tempfile.TemporaryDirectory() as directory:
+            default = Path(directory) / "default"
+            user = Path(directory) / "user"
+            default.write_text("default")
+            self.assertEqual(style_priority(user, default), Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            user.write_text("default")
+            self.assertGreater(style_priority(user, default), Gtk.STYLE_PROVIDER_PRIORITY_USER)
+            user.write_text("custom!")
+            self.assertEqual(style_priority(user, default), Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
     def test_light_suggestions_use_readable_text(self):
         from ifba_ai.ui import Gtk
         provider = Gtk.CssProvider()
