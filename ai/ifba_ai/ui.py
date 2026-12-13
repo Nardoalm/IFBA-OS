@@ -27,7 +27,7 @@ OBJECT_PATH = "/org/ifba/OS/AI"
 INTERFACE = "org.ifba.OS.AI1"
 
 from .tools import SystemTools
-from .model_registry import DEFAULT_MODEL, MODELS, REASONING_LEVELS
+from .model_registry import DEFAULT_MODEL, MODELS, MODEL_HINT, REASONING_LEVELS
 
 
 class AssistantWindow(Gtk.ApplicationWindow):
@@ -286,11 +286,10 @@ class AssistantWindow(Gtk.ApplicationWindow):
         if not hasattr(self, "model_hint") or not hasattr(self, "deep_mode_hint"):
             return
         model_id = self.model.get_active_id() or DEFAULT_MODEL
-        metadata = MODELS.get(model_id, MODELS[DEFAULT_MODEL])
-        self.model_hint.set_text(metadata["subtitle"])
+        self.model_hint.set_text(MODEL_HINT)
         deep_mode = model_id == "moonshotai/kimi-k3.1-pro" and self._selected_reasoning_level() in ("medium", "high")
         self.deep_mode_hint.set_text(
-            "Modo profundo: respostas podem levar alguns segundos" if deep_mode else ""
+            "Raciocínio solicitado ao provedor" if deep_mode else ""
         )
 
     def _connect_service(self):

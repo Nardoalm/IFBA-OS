@@ -10,8 +10,3 @@ Icon=/usr/share/ifba-os/assets/icons/ai-assistant-orb.png
 Terminal=false
 Categories=Education;Utility;
 StartupNotify=true
-Actions=Classic;
-
-[Desktop Action Classic]
-Name=Abrir interface clássica
-Exec=/usr/bin/ifba-ai-ui --interface-classica

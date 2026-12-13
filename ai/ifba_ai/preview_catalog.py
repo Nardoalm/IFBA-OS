@@ -1,6 +1,7 @@
 """Public NVIDIA catalog used by the preview. No account data is sent."""
 
 import json
+from http.client import HTTPException
 from urllib.error import URLError
 from urllib.request import Request
 
@@ -25,7 +26,7 @@ def available_models(opener=open_without_redirects):
             for row in records
         ):
             raise ValueError("catalog format")
-    except (OSError, URLError, ValueError, KeyError, TypeError) as error:
+    except (HTTPException, RecursionError, OSError, URLError, ValueError, KeyError, TypeError) as error:
         raise ValueError("NVIDIA indisponível. Tente atualizar a lista de modelos.") from error
 
     ids = {row["id"] for row in records}

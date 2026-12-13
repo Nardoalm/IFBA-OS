@@ -36,12 +36,12 @@ class PreviewCatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "NVIDIA indisponível"):
             available_models(disconnected)
 
-    def test_current_launcher_opens_redesign_with_explicit_classic_action(self):
+    def test_current_launcher_opens_redesign_without_duplicate_action(self):
         root = Path(__file__).resolve().parents[1]
         desktop = (root / "packaging/ifba-ai.desktop").read_text()
         self.assertIn("\nExec=/usr/bin/ifba-ai-ui\n", desktop)
-        self.assertIn("[Desktop Action Classic]\n", desktop)
-        self.assertIn("\nExec=/usr/bin/ifba-ai-ui --interface-classica\n", desktop)
+        self.assertNotIn("[Desktop Action Classic]\n", desktop)
+        self.assertNotIn("\nExec=/usr/bin/ifba-ai-ui --interface-classica\n", desktop)
         launcher = (root / "packaging/ifba-ai-ui").read_text()
         self.assertIn('-m ifba_ai.ui "$@"', launcher)
         self.assertTrue(launcher.strip().endswith('-m ifba_ai.ui_preview "$@"'))
@@ -115,12 +115,36 @@ class PreviewGtkTests(unittest.TestCase):
         window.proxy = Mock()
         with patch.object(window, "_refresh_catalog") as refresh:
             window._on_service_status(True, True, True, DEFAULT_MODEL)
-            refresh.assert_called_once()
+            refresh.assert_not_called()
+        self.assertTrue(window.lookup_button.get_visible())
+        with patch("ifba_ai.ui_preview.Thread") as worker:
+            window.lookup_button.clicked()
+            worker.return_value.start.assert_called_once()
         window.input.set_text("Olá")
         self.assertFalse(window.send_button.get_sensitive())
         window._catalog_loaded((DEFAULT_MODEL,), "")
         self.assertTrue(window.send_button.get_sensitive())
         self.assertFalse(window.open_key.get_visible())
+
+    def test_catalog_retry_and_explicit_switch_after_service_failure(self):
+        window = self.window
+        window.proxy = Mock()
+        window._on_service_error()
+        self.assertTrue(window.retry_service_button.get_visible())
+        window._on_service_status(True, True, False, DEFAULT_MODEL)
+        self.assertFalse(window.retry_service_button.get_visible())
+        window._catalog_loaded((), "Falha de rede")
+        self.assertTrue(window.lookup_button.get_visible())
+        other = next(item for item in MODELS if item != DEFAULT_MODEL)
+        window._catalog_loaded((other,), "")
+        window.proxy.SaveSettings.assert_not_called()
+        window.proxy.GetSettings.return_value = json.dumps({"model_id": DEFAULT_MODEL})
+        window.quick_model.set_active_id(other)
+        self.assertEqual(window.saved_model, other)
+        self.assertIn("permissão", window.model_hint.get_text())
+        window.quick_model.set_active_id("")
+        self.assertEqual(window.quick_model.get_active_id(), other)
+        window.proxy.SaveSettings.assert_called_once()
 
     def test_rejected_async_send_preserves_draft(self):
         model = next(model for model in MODELS if model != DEFAULT_MODEL)

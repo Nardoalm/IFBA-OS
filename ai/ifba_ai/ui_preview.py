@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Thread
 
 from .paths import AppPaths
+from .model_registry import MODEL_HINT
 from .preview_catalog import available_models
 from .preview_messages import label, render
 from .ui import (
@@ -315,6 +316,10 @@ class PreviewWindow(AssistantWindow):
         self.retry_service_button.set_no_show_all(True)
         self.retry_service_button.connect("clicked", self._retry_service)
         status_row.pack_end(self.retry_service_button, False, False, 0)
+        self.lookup_button = Gtk.Button(label="Consultar modelos")
+        self.lookup_button.set_no_show_all(True)
+        self.lookup_button.connect("clicked", self._refresh_catalog)
+        status_row.pack_end(self.lookup_button, False, False, 0)
         self.open_key = Gtk.Button(label="Configurar NVIDIA")
         self.open_key.set_no_show_all(True)
         self.open_key.connect("clicked", self._open_settings)
@@ -516,8 +521,6 @@ class PreviewWindow(AssistantWindow):
         self.catalog_retry.set_sensitive(not self.local_demo and not self.catalog_pending)
         self._sync_actions()
         self._ready_status()
-        if not self.local_demo:
-            self._refresh_catalog()
 
     def _ready_status(self):
         if self.local_demo:
@@ -530,8 +533,10 @@ class PreviewWindow(AssistantWindow):
             self._set_status(self.catalog_error, error=True)
         elif self.catalog_pending:
             self._set_status("Verificando modelos na NVIDIA…")
+        elif not self.catalog:
+            self._set_status("Consulte o catálogo público da NVIDIA para escolher um modelo.")
         elif self.saved_model not in self.catalog:
-            self._set_status("Selecione um modelo disponível na NVIDIA para enviar mensagens.")
+            self._set_status("Modelo salvo ausente do catálogo. Escolha outro para enviar.")
         elif self.live_demo:
             self._set_status("Live · NVIDIA com chave temporária. O histórico local é apagado ao encerrar a sessão.")
         else:
@@ -550,7 +555,7 @@ class PreviewWindow(AssistantWindow):
         self._update_models()
 
     def _refresh_catalog(self, *_):
-        if self.local_demo or not self.service_ready or self.catalog_pending:
+        if self.local_demo or not self.service_ready or self.catalog_pending or self.generating:
             return
         self.catalog_pending = True
         self.catalog_error = ""
@@ -569,7 +574,7 @@ class PreviewWindow(AssistantWindow):
 
     def _catalog_loaded(self, result, error):
         self.catalog_pending = False
-        if self.local_demo:
+        if self.local_demo or not self.service_ready:
             return False
         self.catalog = result
         self.catalog_error = error or ("" if result else "Nenhum modelo compatível retornado pela NVIDIA.")
@@ -605,15 +610,18 @@ class PreviewWindow(AssistantWindow):
         for button in self.reasoning_buttons.values():
             button.set_sensitive(bool(metadata and metadata.get("reasoning")))
         if metadata:
-            self.model_hint.set_text(metadata["subtitle"])
+            self.model_hint.set_text("Listado no catálogo público. " + MODEL_HINT)
         elif self.local_demo:
             self.model_hint.set_text("Adicione uma chave para escolher modelos disponíveis na NVIDIA.")
         else:
-            self.model_hint.set_text(self.catalog_error or "Escolha um modelo do catálogo NVIDIA.")
+            self.model_hint.set_text(self.catalog_error or "Atualize o catálogo público e escolha um modelo.")
 
     def _quick_model_changed(self, control):
         model = control.get_active_id()
-        if self.updating_models or model not in self.catalog or model == self.saved_model or self.generating:
+        if self.updating_models or model == self.saved_model or self.generating:
+            return
+        if model not in self.catalog:
+            self._update_models()
             return
         try:
             values = json.loads(str(self.proxy.GetSettings(timeout=5)))
@@ -670,6 +678,9 @@ class PreviewWindow(AssistantWindow):
         self.input.set_sensitive(True)
         self.input.set_editable(not self.request_pending)
         self.suggestions.set_sensitive(not self.generating)
+        self.lookup_button.set_visible(idle and self.configured and not self.catalog and not self.catalog_pending)
+        self.catalog_retry.set_sensitive(idle and not self.local_demo and not self.catalog_pending)
+        self.quick_model.set_tooltip_text(MODEL_HINT if self.catalog else "Catálogo público da NVIDIA")
         self.open_key.set_visible(idle and not self.configured)
         self.send_button.set_sensitive(ready and bool(self.input.get_text().strip()))
         self.send_button.set_visible(not self.generating)
@@ -677,7 +688,7 @@ class PreviewWindow(AssistantWindow):
         self.stop_button.set_sensitive(self.generating and not self.request_pending and not self.cancelling)
         self.spinner.set_visible(self.generating)
         (self.spinner.start if self.generating else self.spinner.stop)()
-        self.model.set_sensitive(idle and bool(self.catalog))
+        self.model.set_sensitive(idle and bool(self.catalog) and not self.catalog_pending)
         self.quick_model.set_sensitive(idle and bool(self.catalog) and not self.catalog_pending)
         self.key_entry.set_sensitive(idle and self.store_available)
         self.settings_actions.set_sensitive(idle)

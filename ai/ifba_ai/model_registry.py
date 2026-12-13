@@ -1,37 +1,34 @@
 """NVIDIA NIM model metadata and reasoning payload adapters."""
 
+MODEL_HINT = "Chat de texto via NVIDIA. Exige chave e permissão da conta. Suporte a imagens não verificado."
+
 MODELS = {
     "deepseek-ai/deepseek-v4.1-flash": {
         "title": "DeepSeek V4.1 Flash",
-        "subtitle": "Ultra-rápido · Comandos e SO",
         "image": True,
         "reasoning": {"off": 0, "low": 25, "medium": 60, "high": 100},
         "parameter": "reasoning_effort",
     },
     "minimaxai/minimax-m3.1-flash": {
         "title": "MiniMax M3.1 Flash",
-        "subtitle": "Agente · Visão e Automação",
         "image": True,
         "reasoning": {"off": None, "low": "low", "medium": "medium", "high": "high"},
         "parameter": "reasoning_effort",
     },
     "nvidia/nemotron-3.5-super-vl-120b-a12b": {
         "title": "NVIDIA Nemotron 3.5 Super VL",
-        "subtitle": "Multimodal · Leve e Estável",
         "image": True,
         "reasoning": {"off": "none", "low": "low", "medium": "low", "high": "high"},
         "parameter": "reasoning_effort",
     },
     "mistralai/mistral-large-4-1t-a52b": {
         "title": "Mistral Large 4",
-        "subtitle": "Equilibrado · Tarefas Gerais",
         "image": True,
         "reasoning": {"off": "none", "low": "high", "medium": "high", "high": "high"},
         "parameter": "reasoning_effort",
     },
     "moonshotai/kimi-k3.1-pro": {
         "title": "Kimi K3.1 Pro",
-        "subtitle": "Força Bruta · Contexto 1M",
         "image": True,
         "reasoning": {"off": None, "low": "low", "medium": "medium", "high": "high"},
         "parameter": "reasoning_effort",
