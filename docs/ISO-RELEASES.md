@@ -259,3 +259,31 @@ At the time of the 2026-11-20 migration, `output/latest/amd64/` pointed to v0.3.
 - **Local artifacts:** `output/versions/v0.3.8/{arm64,amd64}/`. `output/latest/` was not changed because the active historical ARM64 UTM VM has an unresolved v0.3.6 image path. Inspection also found that `output/latest/amd64/` has a manifest but no ISO, so its old `release-status.json` claim of `complete_pair: true` was corrected to false. No existing VM media was changed.
 - **GitHub Release:** Not published. Both ISOs exceed GitHub's 2 GiB per-file release asset limit: ARM64 is 2,151,831,552 bytes and AMD64 is 2,219,005,952 bytes. No partial release was created. The source and local artifacts remain available at the paths above.
 - **UTM:** Neither v0.3.8 image was booted; no screenshot or audio/YouTube, VSCodium launch, network, or Calamares runtime result is claimed.
+
+
+## 0.3.9 — IFBA AI and responsive desktop corrections, 2026-11-23 UTC
+
+| Architecture | Build ID | Source commit | Build time (UTC) | Size (bytes) | SHA-256 | Build status | Runtime status |
+|---|---|---|---|---:|---|---|---|
+| arm64 | `ifba-20261123T191329Z-arm64-ad86608ad63a` | `ad86608ad63a67396099bec71383f33361fbb98e` | `2026-11-23T19:13:29Z` | 2,148,212,736 | `e7aea78c08f48af1eae5d1e0cef0f70d8649846e73852671d924b17a597142e2` | built; manifest verified | ARM64 boot observed; chat corrections tested by temporary overlay |
+| amd64 | `ifba-20261123T192224Z-amd64-ad86608ad63a` | `ad86608ad63a67396099bec71383f33361fbb98e` | `2026-11-23T19:22:24Z` | 2,215,518,208 | `be16376c65a7644754a3dc9c9eea91b3793fac1f67f4f5c3888d5017849613f0` | built; manifest verified | unvalidated |
+
+- **Build method:** The retained manifests identify clean source `ad86608ad63a67396099bec71383f33361fbb98e`; this release log had no contemporaneous build transcript, so the exact build command is not reconstructed here.
+- **UTM:** On 2026-12-12, the ARM64 v0.3.9 ISO booted to Plasma under UTM. The reported v0.3.10 AI corrections were temporarily overlaid for chat checks; they were not part of this ISO. AMD64 was not booted. See [`VM-TESTING.md`](VM-TESTING.md).
+- **GitHub Release:** No v0.3.9 release or tag existed when v0.3.10 publication was prepared on 2026-12-26. Both files exceed GitHub's per-asset limit of 2 GiB.
+- **History:** The local ISO bytes and manifests remain preserved under `output/versions/v0.3.9/`; this retrospective entry does not claim those files were part of a GitHub Release.
+
+
+## 0.3.10 — IFBA AI and responsive desktop corrections, 2026-12-26 UTC
+
+| Architecture | Build ID | Source commit | Build time (UTC) | Size (bytes) | SHA-256 | Build status | Runtime status |
+|---|---|---|---|---:|---|---|---|
+| arm64 | `ifba-20261226T151243Z-arm64-6271a41c9960` | `6271a41c9960d11f810b3861b0176ba5929ce9ac` | `2026-12-26T15:12:43Z` | 2,157,240,320 | `186f1e79c1493d28008aaeb05dd898cc0ed675de4264c9e8c6fe9fe50d7c204b` | built and structurally verified | unvalidated |
+| amd64 | `ifba-20261226T152535Z-amd64-6271a41c9960` | `6271a41c9960d11f810b3861b0176ba5929ce9ac` | `2026-12-26T15:25:35Z` | 2,226,599,936 | `92f1df1b65912d9107835a4a12ec08cf512138078ec9e926b87bb5bfcb5da0b3` | built and structurally verified | unvalidated |
+
+- **Build method:** `./scripts/build-iso.sh --both` from clean source commit `6271a41c9960d11f810b3861b0176ba5929ce9ac`. Both manifests record `source_dirty: false`. The ARM64 and AMD64 rootfs checks passed; each completed ISO was reopened and its kernel, initrd, SquashFS, GRUB configuration, embedded metadata, and Casper payload checksums were validated.
+- **Automated checks:** `PYTHONPATH=ai python3 -m unittest discover -s tests -q` passed 144 tests and skipped 19 due to unavailable target-environment dependencies. `python3 tools/generate_design_system.py --check` and `git diff --check` passed before the release source commit.
+- **Warnings:** SquashFS reported unsupported ACL xattr prefixes, xorriso normalized the ISO volume ID and MBR geometry, and initramfs fell back to gzip because zstd was absent. AMD64 package cleanup also reported that `/dev/pts` was unavailable for apt logging. The builder completed successfully for both architectures.
+- **Local artifacts:** `output/versions/v0.3.10/{arm64,amd64}/` contains the complete ISO and manifest for each architecture. `output/latest/{arm64,amd64}/` points to this matched pair; `release-status.json` records `complete_pair: true` and the common source commit. Existing v0.3.9 files remain intact.
+- **GitHub Release:** Published as [`v0.3.10`](https://github.com/Nardoalm/IFBA-OS/releases/tag/v0.3.10), targeting source commit `6271a41c9960d11f810b3861b0176ba5929ce9ac`. Both ISOs exceed GitHub's 2 GiB per-asset limit, so the release contains two parts per architecture, per-part checksums, and a checksum for each reconstructed ISO. The uploaded parts were verified and removed from local staging; the complete local ISO files remain.
+- **UTM/runtime:** No v0.3.10 ISO was booted. The v0.3.9 ARM64 boot and temporary AI overlay evidence do not validate this pair. AMD64 boot, installed-system/Calamares behavior, and authenticated NVIDIA generation remain unvalidated.
